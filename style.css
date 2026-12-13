@@ -755,3 +755,10 @@ body {
 .book-host.scrollpage { overflow-y: auto; overflow-x: hidden; }
 .book-host.scrollpage .mnav { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { #tajweed-legend { display: none !important; } }
+/* double page (tablette en paysage) : en-tête et pied par-dessus les bordures des pages → pages agrandies au maximum */
+.view.framed.spread { padding-left: 0; padding-right: 0; }
+.view.framed.spread .fhead { position: absolute; top: env(safe-area-inset-top); left: 0; right: 0; height: 44px; padding: 0; z-index: 6; pointer-events: none; }
+.view.framed.spread .fhead > * { pointer-events: auto; }
+#view-learn.spread .ffoot { position: absolute; bottom: env(safe-area-inset-bottom); left: 0; right: 0; height: 44px; padding: 0 60px; z-index: 6; pointer-events: none; }
+#view-learn.spread .ffoot > * { pointer-events: auto; }
+#view-learn.spread .tj-legend { display: none; }

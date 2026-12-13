@@ -1245,7 +1245,7 @@ async function applyReciteView(startPage) {
     setTimeout(() => updateLens(rec.lensTarget), 60);
   };
   mushaf.tajweed = false; // Hifz : mots cachés et couleurs juste/faux → police d'une seule couleur
-  await openMushaf($('#recite-book'), first, last, (s, a) => keys.has(`${s}:${a}`), startPage || QURAN[w0.s - 1].p[w0.ayah - 1], fitReciteBook);
+  await openMushaf($('#recite-book'), first, last, (s, a) => keys.has(`${s}:${a}`), startPage || QURAN[w0.s - 1].p[w0.ayah - 1], fitReciteBook, { wide: true, tabletOnly: true });
   rec.glyph = rec.words.map((w) => {
     const pos = WBW[`${w.s}:${w.ayah}`]?.[w.k] ?? w.k + 1;
     return document.querySelector(`.mbook .mw[data-w="${w.s}:${w.ayah}:${pos}"]`);
@@ -1289,7 +1289,7 @@ function renderBook(st, waqf = -1) {
   rec.lensTarget = st.pos < rec.words.length ? target : null;
   if (!target && st.pos >= rec.words.length) target = rec.glyph[rec.words.length - 1];
   const p = target ? Number(target.closest('.mpage').dataset.page) : 0;
-  if (p && p !== mushafCurrentPage()) { mushafGoto(p); $('#lens').hidden = true; } // la loupe revient une fois la page tournée
+  if (p && !mushafShows(p)) { mushafGoto(p); $('#lens').hidden = true; } // la loupe revient une fois la page tournée
   else updateLens(rec.lensTarget);
 }
 

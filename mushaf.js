@@ -134,7 +134,8 @@ const isTablet = () => Math.min(screen.width, screen.height) >= 600;
 async function openMushaf(host, first, last, inSel, startPage, fitHeight, opts = {}) {
   closeMushaf();
   mushaf.spread = !!opts.wide && isTablet() && innerWidth > innerHeight;
-  const phoneWide = !!opts.wide && !isTablet() && innerWidth > innerHeight;
+  const phoneWide = !!opts.wide && !opts.tabletOnly && !isTablet() && innerWidth > innerHeight;
+  host.closest('.view')?.classList.toggle('spread', mushaf.spread); // en-tête et pied passent par-dessus la page : double page au maximum
   host.classList.toggle('scrollpage', phoneWide);
   if (phoneWide) fitHeight = (need) => Math.ceil(need); // la page prend toute la largeur, on la fait défiler en hauteur
   if (mushaf.spread) { // paires complètes : première page impaire (à droite), dernière paire (à gauche)
@@ -240,10 +241,13 @@ function updateMushafNav() {
 function closeMushaf() {
   if (mushaf.flip) { try { mushaf.flip.destroy(); } catch { /* déjà détruit */ } }
   mushaf.flip = null;
+  document.querySelectorAll('.view.spread').forEach((v) => v.classList.remove('spread'));
 }
 
 // Page du livre à l'index i de la bibliothèque (ordre inversé) ; en double page, la page impaire (à droite) du couple
 const pageAtIndex = (i) => mushaf.pages[mushaf.pages.length - 1 - (mushaf.spread ? i - (i % 2) + 1 : i)];
+// La page p est-elle à l'écran ? (en double page, p et sa voisine du couple)
+const mushafShows = (p) => p === mushafCurrentPage() || (mushaf.spread && p === mushafCurrentPage() + 1);
 const mushafCurrentPage = () => (mushaf.flip ? pageAtIndex(mushaf.flip.getCurrentPageIndex()) : 0);
 
 // Tourne jusqu'à la page n (avec l'animation si elle est voisine)
