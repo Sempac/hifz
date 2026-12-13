@@ -491,7 +491,12 @@ document.addEventListener('scroll', () => {
 let learnView = store.get('learnView', 'page'); // 'page' (mushaf) ou 'text' (texte continu)
 
 // Pages couvertes par la sélection (le dernier verset peut se terminer sur la page suivante)
-async function selectionPages() {
+async function selectionPages(center) {
+  // favori ouvert en mode Lire : fenêtre de ±12 pages autour de la page courante (on peut feuilleter le reste)
+  if (current.free) {
+    const c = center || QURAN[current.ayahs[0].s - 1].p[current.ayahs[0].a - 1];
+    return [Math.max(1, c - 12), Math.min(604, c + 12)];
+  }
   const f = current.ayahs[0], l = current.ayahs[current.ayahs.length - 1];
   const first = QURAN[f.s - 1].p[f.a - 1];
   let last = QURAN[l.s - 1].p[l.a - 1];
@@ -511,10 +516,14 @@ async function applyLearnView(startPage) {
   if (!paged) { closeMushaf(); $('#tajweed-legend').hidden = true; updateFrame('learn', QURAN[f.s - 1].p[f.a - 1]); return; }
   const host = $('#learn-book');
   const keys = new Set(current.ayahs.map(ayahKey));
-  const [first, last] = await selectionPages();
+  const [first, last] = await selectionPages(startPage);
   await document.fonts.ready; // le cadre a sa taille définitive
   await nextFrame();
-  mushaf.onFlip = (n) => updateFrame('learn', n);
+  mushaf.onFlip = (n) => {
+    updateFrame('learn', n);
+    // près du bord de la fenêtre : on recentre le livre sur la page courante
+    if (current.free && ((n - first <= 1 && first > 1) || (last - n <= 1 && last < 604))) setTimeout(() => applyLearnView(n), 800);
+  };
   mushaf.tajweed = store.get('tajweed', true); // couleurs du tajwid (⚙ du mode Lire)
   $('#tajweed-legend').hidden = !mushaf.tajweed;
   await openMushaf(host, first, last, (s, a) => keys.has(`${s}:${a}`), startPage || first);
@@ -1483,7 +1492,7 @@ function renderFavs() {
       + '<button aria-label="Lire / Écouter">📖</button><button aria-label="Hifz">🧠</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
     const sel = () => ({ title: `${QURAN[s - 1].en} ${a}`, ayahs: [{ s, a }] });
-    bl.addEventListener('click', () => { current = sel(); openLearn(); });
+    bl.addEventListener('click', () => { current = { ...sel(), free: true }; openLearn(); });
     br.addEventListener('click', () => { current = sel(); openRecite(); });
     bx.addEventListener('click', () => { delete favVerses[`${s}:${a}`]; store.set('favVerses', favVerses); renderFavs(); });
     ul.appendChild(li);
@@ -1494,7 +1503,7 @@ function renderFavs() {
     li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${p}${first ? ` · ${QURAN[first.s - 1].en} ${first.a}` : ''}</span>`
       + '<button aria-label="Apprendre">📖</button><button aria-label="Réciter">🎤</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
-    bl.addEventListener('click', () => { current = pageSelection(p); openLearn(); });
+    bl.addEventListener('click', () => { current = { ...pageSelection(p), free: true }; openLearn(); });
     br.addEventListener('click', () => { current = pageSelection(p); openRecite(); });
     bx.addEventListener('click', () => { delete favs[p]; store.set('favs', favs); renderFavs(); });
     ul.appendChild(li);
