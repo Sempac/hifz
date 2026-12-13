@@ -1453,7 +1453,7 @@ document.querySelectorAll('.c-page').forEach((b) => b.addEventListener('click', 
 function openFavSheet(p) {
   $('#fav-title').textContent = `Favoris · page ${p}`;
   const pageBtn = $('#fav-page');
-  pageBtn.textContent = `${favs[p] ? '★' : '☆'} Page ${p} entière`;
+  pageBtn.innerHTML = `${favs[p] ? '★' : '☆'} Page ${p} entière${favDate(favs[p])}`;
   pageBtn.classList.toggle('on', !!favs[p]);
   pageBtn.onclick = () => toggleFav(favs, 'favs', p, p);
   const box = $('#fav-verses');
@@ -1463,7 +1463,7 @@ function openFavSheet(p) {
     const b = document.createElement('button');
     b.className = 'btn fav-item' + (favVerses[k] ? ' on' : '');
     // le début du verset dans son propre bloc : l'arabe ne se mélange pas au texte français
-    b.innerHTML = `<span>${favVerses[k] ? '★' : '☆'} ${QURAN[x.s - 1].en} ${x.a}</span><bdi dir="rtl" lang="ar"></bdi>`;
+    b.innerHTML = `<span>${favVerses[k] ? '★' : '☆'} ${QURAN[x.s - 1].en} ${x.a}${favDate(favVerses[k])}</span><bdi dir="rtl" lang="ar"></bdi>`;
     b.querySelector('bdi').textContent = ayahText(x).split(/\s+/).slice(0, 3).join(' ') + ' …';
     b.onclick = () => toggleFav(favVerses, 'favVerses', k, p);
     box.appendChild(b);
@@ -1482,7 +1482,8 @@ function toggleFav(obj, key, k, p) {
 const pageSelection = (p) => ({ title: `Page ${p}`, ayahs: allAyahs().filter((x) => x.p === p) });
 
 // Date et heure d'ajout d'un favori (valeur = Date.now() ; anciens favoris sans date : rien)
-const favDate = (t) => (typeof t === 'number' && t > 1e12 ? `<small class="fav-date">${new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' à')}</small>` : '');
+const favDateText = (t) => (typeof t === 'number' && t > 1e12 ? new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' à') : '');
+const favDate = (t) => (favDateText(t) ? `<small class="fav-date">${favDateText(t)}</small>` : '');
 function renderFavs() {
   const ul = $('#fav-list');
   ul.innerHTML = '';
