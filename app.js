@@ -3344,3 +3344,45 @@ setInterval(() => {
   if (awake.lock && Date.now() - awake.last > AWAKE_IDLE) awake.lock.release().catch(() => {});
 }, 15000);
 keepAwake();
+
+
+// ---------- Copier les données d'un appareil à l'autre (favoris, à revoir, appris, lettres) ----------
+// Pas de synchronisation automatique : le texte est copié puis collé sur l'autre appareil, où il est fusionné.
+const SYNC_KEYS = ['favs', 'favVerses', 'review', 'learned', 'learnCounts', 'letters'];
+function mergeData(mine, theirs) {
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const seen = new Set(mine.map((x) => JSON.stringify(x)));
+    return [...mine, ...theirs.filter((x) => !seen.has(JSON.stringify(x)))];
+  }
+  if (mine && theirs && typeof mine === 'object' && typeof theirs === 'object' && !Array.isArray(mine)) {
+    const out = { ...mine };
+    for (const k of Object.keys(theirs)) out[k] = k in mine ? mergeData(mine[k], theirs[k]) : theirs[k];
+    return out;
+  }
+  if (typeof mine === 'number' && typeof theirs === 'number') return Math.max(mine, theirs);
+  return mine ?? theirs;
+}
+const b64enc = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const b64dec = (t) => new TextDecoder().decode(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)));
+$('#sync-export').addEventListener('click', async () => {
+  const data = {};
+  for (const k of SYNC_KEYS) data[k] = store.get(k, {});
+  const text = 'HIFZ1:' + b64enc(JSON.stringify(data));
+  $('#sync-text').value = text;
+  $('#sync-text').select();
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch { /* copie manuelle */ }
+  const n = Object.keys(data.favs).length + Object.keys(data.favVerses).length;
+  $('#sync-msg').textContent = (copied ? '✅ Copié. ' : 'Appuie longuement sur le texte pour le copier. ') + `(${n} favoris, ${Object.keys(data.review).length} mots à revoir)`;
+});
+$('#sync-import').addEventListener('click', () => {
+  const msg = $('#sync-msg');
+  try {
+    const t = $('#sync-text').value.trim();
+    if (!t.startsWith('HIFZ1:')) throw new Error('texte non reconnu');
+    const data = JSON.parse(b64dec(t.slice(6)));
+    for (const k of SYNC_KEYS) if (data[k]) store.set(k, mergeData(store.get(k, {}), data[k]));
+    msg.textContent = '✅ Importé, rechargement…';
+    setTimeout(() => location.reload(), 700);
+  } catch (e) { msg.textContent = '❌ ' + e.message; }
+});
