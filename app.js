@@ -516,6 +516,7 @@ async function applyLearnView(startPage) {
   if (!paged) { closeMushaf(); $('#tajweed-legend').hidden = true; updateFrame('learn', QURAN[f.s - 1].p[f.a - 1]); return; }
   const host = $('#learn-book');
   const keys = new Set(current.ayahs.map(ayahKey));
+  const inSel = (s, a) => current.free || keys.has(`${s}:${a}`); // favori : tout le livre est lisible
   const [first, last] = await selectionPages(startPage);
   await document.fonts.ready; // le cadre a sa taille définitive
   await nextFrame();
@@ -526,7 +527,7 @@ async function applyLearnView(startPage) {
   };
   mushaf.tajweed = store.get('tajweed', true); // couleurs du tajwid (⚙ du mode Lire)
   $('#tajweed-legend').hidden = !mushaf.tajweed;
-  await openMushaf(host, first, last, (s, a) => keys.has(`${s}:${a}`), startPage || first);
+  await openMushaf(host, first, last, inSel, startPage || (current.free ? QURAN[current.ayahs[0].s - 1].p[current.ayahs[0].a - 1] : first), null, { wide: true });
   updateFrame('learn', mushafCurrentPage());
 }
 

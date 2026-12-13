@@ -19,6 +19,7 @@ const mushaf = {
   pages: [],         // numéros des pages du livre, dans l'ordre de lecture
   onFlip: null,      // appelé avec le numéro de la page affichée
   tajweed: false,    // livre ouvert avec la police en couleurs du tajwid
+  spread: false,     // tablette en paysage : deux pages côte à côte (impaire à droite, paire à gauche)
 };
 const mushafFamily = (n) => (mushaf.tajweed ? `qpct${n}` : `qpc${n}`);
 
@@ -128,8 +129,18 @@ function fitMushafPage(page) {
 // Ouvre le livre dans le conteneur host, sur les pages first … last.
 // fitHeight(besoin) : facultatif, reçoit la hauteur de page qui remplirait la largeur, ajuste la
 // mise en page autour et renvoie la nouvelle hauteur du conteneur (Réciter coupé en deux).
-async function openMushaf(host, first, last, inSel, startPage, fitHeight) {
+// Tablette (petit côté de l'écran ≥ 600 px) tournée en paysage : double page ; téléphone : une page pleine largeur
+const isTablet = () => Math.min(screen.width, screen.height) >= 600;
+async function openMushaf(host, first, last, inSel, startPage, fitHeight, opts = {}) {
   closeMushaf();
+  mushaf.spread = !!opts.wide && isTablet() && innerWidth > innerHeight;
+  const phoneWide = !!opts.wide && !isTablet() && innerWidth > innerHeight;
+  host.classList.toggle('scrollpage', phoneWide);
+  if (phoneWide) fitHeight = (need) => Math.ceil(need); // la page prend toute la largeur, on la fait défiler en hauteur
+  if (mushaf.spread) { // paires complètes : première page impaire (à droite), dernière paire (à gauche)
+    if (first % 2 === 0) first--;
+    if (last % 2 === 1 && last < 604) last++;
+  }
   mushaf.pages = [];
   for (let n = first; n <= last; n++) mushaf.pages.push(n);
   const datas = await Promise.all(mushaf.pages.map(mushafPageData));
@@ -138,7 +149,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight) {
   const book = document.createElement('div');
   book.className = 'mbook';
   host.appendChild(book);
-  let W = host.clientWidth;
+  let W = mushaf.spread ? Math.floor(host.clientWidth / 2) : host.clientWidth;
   let H = host.clientHeight;
   const els = mushaf.pages.map((n, i) => buildMushafPage(n, datas[i], inSel));
   // la bibliothèque tourne les pages comme un livre latin : on inverse l'ordre pour qu'un
@@ -154,15 +165,18 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight) {
   // écran plus large que haut (iPad en paysage) : l'écriture est limitée par la hauteur ; la page
   // prend la largeur du texte, centrée, au lieu d'un cadre étiré avec le texte au milieu
   const slack = Math.min(...els.map((el) => +el.dataset.slack || 0));
-  if (slack > 40 && innerWidth > innerHeight) {
+  if (!phoneWide && slack > 40 && innerWidth > innerHeight) {
     W = Math.round(W - slack);
     els.forEach((el) => { el.style.width = W + 'px'; });
     els.forEach(fitMushafPage);
-    book.style.marginLeft = Math.floor((host.clientWidth - W) / 2) + 'px';
+    book.style.marginLeft = Math.floor((host.clientWidth - (mushaf.spread ? 2 * W : W)) / 2) + 'px';
   }
-  const idx = (n) => mushaf.pages.length - 1 - mushaf.pages.indexOf(n);
+  const idx = (n) => {
+    const i = mushaf.pages.length - 1 - mushaf.pages.indexOf(n);
+    return mushaf.spread ? i - (i % 2) : i; // double page : index de la page de gauche
+  };
   mushaf.flip = new St.PageFlip(book, {
-    width: W, height: H, size: 'fixed', usePortrait: true, showCover: false,
+    width: W, height: H, size: 'fixed', usePortrait: !mushaf.spread, showCover: false,
     drawShadow: true, maxShadowOpacity: 0.35, flippingTime: 700,
     mobileScrollSupport: false, swipeDistance: 25, clickEventForward: true,
     disableFlipByClick: true, showPageCorners: false,
@@ -172,7 +186,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight) {
     startPage: idx(startPage && mushaf.pages.includes(startPage) ? startPage : first),
   });
   mushaf.flip.loadFromHTML(reversed);
-  mushaf.flip.on('flip', (e) => { updateMushafNav(); if (mushaf.onFlip) mushaf.onFlip(mushaf.pages[mushaf.pages.length - 1 - e.data]); });
+  mushaf.flip.on('flip', (e) => { updateMushafNav(); if (mushaf.onFlip) mushaf.onFlip(pageAtIndex(e.data)); });
   addMushafNav(host, book);
   setMushafBold(host);
 }
@@ -180,7 +194,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight) {
 // Page suivante (+1) ou précédente (−1) dans l'ordre de lecture
 function mushafStep(d) {
   if (!mushaf.flip || mushaf.flip.getState?.() === 'flipping') return;
-  mushafGoto(mushafCurrentPage() + d);
+  mushafGoto(mushafCurrentPage() + (mushaf.spread ? 2 : 1) * d);
 }
 
 // Glissement du doigt (n'importe quelle vitesse, dès 35 px à l'horizontale) et deux flèches en bas :
@@ -218,8 +232,9 @@ function addMushafNav(host, book) {
 
 function updateMushafNav() {
   const cur = mushafCurrentPage();
-  document.querySelectorAll('.mnav-next').forEach((b) => { b.disabled = cur >= mushaf.pages.at(-1); });
-  document.querySelectorAll('.mnav-prev').forEach((b) => { b.disabled = cur <= mushaf.pages[0]; });
+  const k = mushaf.spread ? 2 : 1;
+  document.querySelectorAll('.mnav-next').forEach((b) => { b.disabled = cur + k > mushaf.pages.at(-1); });
+  document.querySelectorAll('.mnav-prev').forEach((b) => { b.disabled = cur - k < mushaf.pages[0]; });
 }
 
 function closeMushaf() {
@@ -227,12 +242,21 @@ function closeMushaf() {
   mushaf.flip = null;
 }
 
-const mushafCurrentPage = () => (mushaf.flip ? mushaf.pages[mushaf.pages.length - 1 - mushaf.flip.getCurrentPageIndex()] : 0);
+// Page du livre à l'index i de la bibliothèque (ordre inversé) ; en double page, la page impaire (à droite) du couple
+const pageAtIndex = (i) => mushaf.pages[mushaf.pages.length - 1 - (mushaf.spread ? i - (i % 2) + 1 : i)];
+const mushafCurrentPage = () => (mushaf.flip ? pageAtIndex(mushaf.flip.getCurrentPageIndex()) : 0);
 
 // Tourne jusqu'à la page n (avec l'animation si elle est voisine)
 function mushafGoto(n) {
+  if (mushaf.spread && n % 2 === 0) n--; // la page paire est à gauche du couple
   if (!mushaf.flip || !mushaf.pages.includes(n) || n === mushafCurrentPage()) return;
   const cur = mushafCurrentPage();
+  if (mushaf.spread) {
+    if (n === cur + 2) mushaf.flip.flipPrev('bottom');
+    else if (n === cur - 2) mushaf.flip.flipNext('bottom');
+    else mushaf.flip.turnToPage(mushaf.pages.length - 2 - mushaf.pages.indexOf(n));
+    return;
+  }
   // ordre inversé : la page suivante (lecture) est la page précédente pour la bibliothèque.
   // Son flipPrev vise x = 10 sans tenir compte du décalage de la page en mode portrait
   // (bug de la bibliothèque) : on vise le coin de la page nous-mêmes.

@@ -750,3 +750,8 @@ body {
 #play-sheet .ps-verse .btn { width: auto; margin-bottom: 0; }
 .end-banner { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); z-index: 12; display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
 .end-banner .btn { flex: none; }
+
+/* téléphone en paysage (Lire) : la page prend toute la largeur et défile en hauteur */
+.book-host.scrollpage { overflow-y: auto; overflow-x: hidden; }
+.book-host.scrollpage .mnav { display: none; }
+@media (orientation: landscape) and (max-height: 500px) { #tajweed-legend { display: none !important; } }
