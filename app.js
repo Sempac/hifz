@@ -3389,3 +3389,94 @@ $('#sync-import').addEventListener('click', () => {
     setTimeout(() => location.reload(), 700);
   } catch (e) { msg.textContent = '❌ ' + e.message; }
 });
+
+
+// ---------- Synchronisation automatique (favoris…) via un fichier privé sur GitHub ----------
+// Fichier hifz-sync.json sur la branche « donnees » du dépôt privé Sempac/hifz-server (jeton ⚙ : Contents lecture/écriture).
+// 1) on compare, 2) l'utilisateur voit les différences, 3) il valide → fusion des deux côtés (rien n'est supprimé).
+const SYNC = { repo: 'Sempac/hifz-server', branch: 'donnees', path: 'hifz-sync.json' };
+const SYNC_LABELS = { favs: 'Pages favorites', favVerses: 'Versets favoris', review: 'Mots à revoir', learned: 'Mots appris', learnCounts: 'Confusions apprises', letters: 'Lettres à travailler' };
+let syncPlan = null;
+async function ghApi(method, url, body, accept) {
+  const token = store.get('ghToken', '');
+  if (!token) throw new Error('Jeton GitHub absent (⚙ → jeton). Il doit avoir la permission Contents : lecture et écriture.');
+  const r = await fetch(`https://api.github.com/repos/${SYNC.repo}/${url}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, Accept: accept || 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 || (r.status === 403 && method !== 'GET') || (r.status === 404 && method !== 'GET')) throw new Error('GitHub refuse (' + r.status + ') : ajoute la permission « Contents : Read and write » au jeton du dépôt hifz-server.');
+  return r;
+}
+async function syncFetchRemote() {
+  const r = await ghApi('GET', `contents/${SYNC.path}?ref=${SYNC.branch}`);
+  if (r.status === 404) return { data: {}, sha: null };
+  if (!r.ok) throw new Error('GitHub : erreur ' + r.status);
+  const j = await r.json();
+  let text = j.content ? b64dec(j.content.replace(/\n/g, '')) : '';
+  if (!text && j.size) text = await (await ghApi('GET', `contents/${SYNC.path}?ref=${SYNC.branch}`, null, 'application/vnd.github.raw+json')).text();
+  return { data: text ? JSON.parse(text) : {}, sha: j.sha };
+}
+async function syncEnsureBranch() {
+  if ((await ghApi('GET', `git/ref/heads/${SYNC.branch}`)).ok) return;
+  const main = await (await ghApi('GET', 'git/ref/heads/main')).json();
+  const c = await ghApi('POST', 'git/refs', { ref: `refs/heads/${SYNC.branch}`, sha: main.object.sha });
+  if (!c.ok) throw new Error('Création de la branche impossible (' + c.status + ')');
+}
+const syncLabel = (k, id, v) => {
+  if (k === 'favs') return `Page ${id}`;
+  if (k === 'favVerses') { const [s, a] = id.split(':').map(Number); return `${QURAN[s - 1].en} ${a}`; }
+  if (k === 'review') return v?.text || id;
+  return id;
+};
+function syncDiff(local, remote) {
+  const out = [];
+  for (const k of SYNC_KEYS) {
+    const L = local[k] || {}, R = remote[k] || {}, M = mergeData(L, R);
+    const send = Object.keys(M).filter((i) => JSON.stringify(R[i]) !== JSON.stringify(M[i]));
+    const recv = Object.keys(M).filter((i) => JSON.stringify(L[i]) !== JSON.stringify(M[i]));
+    if (send.length || recv.length) out.push({ k, send, recv, M });
+  }
+  return out;
+}
+$('#sync-check').addEventListener('click', async () => {
+  const msg = $('#sync-msg2'), box = $('#sync-diff'), ok = $('#sync-apply');
+  ok.hidden = true; box.hidden = true; syncPlan = null;
+  msg.textContent = '⏳ Comparaison en cours…';
+  try {
+    const { data, sha } = await syncFetchRemote();
+    const local = {};
+    for (const k of SYNC_KEYS) local[k] = store.get(k, {});
+    const diff = syncDiff(local, data);
+    if (!diff.length) { msg.textContent = '✅ Déjà synchronisé : cet appareil et le partage sont identiques.'; return; }
+    syncPlan = { diff, sha, local, remote: data };
+    const li = (k, ids, src, icon) => ids.length ? `<li>${icon} ${SYNC_LABELS[k]} : ${ids.length > 8 ? ids.length : ids.map((i) => syncLabel(k, i, src[k]?.[i])).join(', ')}</li>` : '';
+    box.innerHTML = '<p><b>⬆ À envoyer</b> (seulement sur cet appareil)</p><ul>'
+      + diff.map((d) => li(d.k, d.send, d.M, '•')).join('') + '</ul><p><b>⬇ À recevoir</b> (seulement sur l\'autre appareil)</p><ul>'
+      + diff.map((d) => li(d.k, d.recv, d.M, '•')).join('') + '</ul>';
+    box.querySelectorAll('ul').forEach((u) => { if (!u.children.length) u.innerHTML = '<li>rien</li>'; });
+    box.hidden = false;
+    msg.textContent = 'Vérifie les différences puis valide.';
+    ok.hidden = false;
+  } catch (e) { msg.textContent = '❌ ' + e.message; }
+});
+$('#sync-apply').addEventListener('click', async () => {
+  if (!syncPlan) return;
+  const msg = $('#sync-msg2'), ok = $('#sync-apply');
+  ok.disabled = true; msg.textContent = '⏳ Synchronisation…';
+  try {
+    const merged = {};
+    for (const k of SYNC_KEYS) merged[k] = mergeData(syncPlan.local[k] || {}, syncPlan.remote[k] || {});
+    if (syncPlan.diff.some((d) => d.send.length)) {
+      await syncEnsureBranch();
+      const r = await ghApi('PUT', `contents/${SYNC.path}`, {
+        message: 'Synchro Hifz ' + new Date().toISOString(), branch: SYNC.branch, content: b64enc(JSON.stringify(merged)), ...(syncPlan.sha ? { sha: syncPlan.sha } : {}),
+      });
+      if (r.status === 409 || r.status === 422) throw new Error('L\'autre appareil vient de synchroniser : recommence (Synchroniser).');
+      if (!r.ok) throw new Error('Envoi impossible (' + r.status + ')');
+    }
+    for (const k of SYNC_KEYS) store.set(k, merged[k]);
+    msg.textContent = '✅ Synchronisé, rechargement…';
+    setTimeout(() => location.reload(), 700);
+  } catch (e) { msg.textContent = '❌ ' + e.message; ok.disabled = false; }
+});
