@@ -1481,6 +1481,8 @@ function toggleFav(obj, key, k, p) {
 
 const pageSelection = (p) => ({ title: `Page ${p}`, ayahs: allAyahs().filter((x) => x.p === p) });
 
+// Date et heure d'ajout d'un favori (valeur = Date.now() ; anciens favoris sans date : rien)
+const favDate = (t) => (typeof t === 'number' && t > 1e12 ? `<small class="fav-date">${new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' à')}</small>` : '');
 function renderFavs() {
   const ul = $('#fav-list');
   ul.innerHTML = '';
@@ -1489,7 +1491,7 @@ function renderFavs() {
   if (!pages.length && !verses.length) { ul.innerHTML = '<li><span class="rinfo">Aucun favori.</span></li>'; return; }
   for (const [s, a] of verses) {
     const li = document.createElement('li');
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">${QURAN[s - 1].en} ${a} · page ${QURAN[s - 1].p[a - 1]}</span>`
+    li.innerHTML = `<span class="rw">★</span><span class="rinfo">${QURAN[s - 1].en} ${a} · page ${QURAN[s - 1].p[a - 1]}${favDate(favVerses[`${s}:${a}`])}</span>`
       + '<button aria-label="Lire / Écouter">📖</button><button aria-label="Hifz">🧠</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
     const sel = () => ({ title: `${QURAN[s - 1].en} ${a}`, ayahs: [{ s, a }] });
@@ -1501,7 +1503,7 @@ function renderFavs() {
   for (const p of pages) {
     const first = allAyahs().find((x) => x.p === p);
     const li = document.createElement('li');
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${p}${first ? ` · ${QURAN[first.s - 1].en} ${first.a}` : ''}</span>`
+    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${p}${first ? ` · ${QURAN[first.s - 1].en} ${first.a}` : ''}${favDate(favs[p])}</span>`
       + '<button aria-label="Apprendre">📖</button><button aria-label="Réciter">🎤</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
     bl.addEventListener('click', () => { current = { ...pageSelection(p), free: true }; openLearn(); });

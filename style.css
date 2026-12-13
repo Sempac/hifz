@@ -762,3 +762,4 @@ body {
 #view-learn.spread .ffoot { position: absolute; bottom: env(safe-area-inset-bottom); left: 0; right: 0; height: 44px; padding: 0 60px; z-index: 6; pointer-events: none; }
 #view-learn.spread .ffoot > * { pointer-events: auto; }
 #view-learn.spread .tj-legend { display: none; }
+.fav-date { display: block; font-size: .78em; opacity: .7; margin-top: 2px; }
