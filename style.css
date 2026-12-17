@@ -771,5 +771,5 @@ body {
 #fav-list .rw { font-size: 1.7rem; color: #a87400; }
 #fav-list button { color: var(--text); font-size: 1.5rem; }
 #fav-list li { gap: 6px; padding: 10px 8px; }
-#fav-list .fav-when { flex: 0 0 6.6em; text-align: center; font-size: 1rem; line-height: 1.3; font-weight: 600; color: var(--text); border-inline-start: 1px solid var(--line); padding-inline-start: 6px; }
+#fav-list .fav-when { flex: 0 0 auto; white-space: nowrap; text-align: center; font-size: .95rem; line-height: 1.3; font-weight: 600; color: var(--text); border-inline-start: 1px solid var(--line); padding-inline-start: 6px; }
 #fav-list button { padding: 4px 3px; }
