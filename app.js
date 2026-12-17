@@ -1488,11 +1488,11 @@ function renderFavs() {
   const ul = $('#fav-list');
   ul.innerHTML = '';
   const pages = Object.keys(favs).map(Number).sort((x, y) => x - y);
-  const verses = Object.keys(favVerses).map((k) => k.split(':').map(Number)).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const verses = Object.keys(favVerses).map((k) => k.split(':').map(Number)).sort((x, y) => QURAN[x[0] - 1].p[x[1] - 1] - QURAN[y[0] - 1].p[y[1] - 1] || x[0] - y[0] || x[1] - y[1]);
   if (!pages.length && !verses.length) { ul.innerHTML = '<li><span class="rinfo">Aucun favori.</span></li>'; return; }
   for (const [s, a] of verses) {
     const li = document.createElement('li');
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">${QURAN[s - 1].en} ${a} · page ${QURAN[s - 1].p[a - 1]}${favDate(favVerses[`${s}:${a}`])}</span>`
+    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${QURAN[s - 1].p[a - 1]} · ${QURAN[s - 1].en} ${a}${favDate(favVerses[`${s}:${a}`])}</span>`
       + '<button aria-label="Lire / Écouter">📖</button><button aria-label="Hifz">🧠</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
     const sel = () => ({ title: `${QURAN[s - 1].en} ${a}`, ayahs: [{ s, a }] });
