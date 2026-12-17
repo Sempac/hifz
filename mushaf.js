@@ -178,7 +178,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight, opts =
   };
   mushaf.flip = new St.PageFlip(book, {
     width: W, height: H, size: 'fixed', usePortrait: !mushaf.spread, showCover: false,
-    drawShadow: true, maxShadowOpacity: 0.35, flippingTime: 700,
+    drawShadow: true, maxShadowOpacity: 0.35, flippingTime: 350,
     mobileScrollSupport: false, swipeDistance: 25, clickEventForward: true,
     disableFlipByClick: true, showPageCorners: false,
     // glissement géré par nous (v91) : celui de la bibliothèque ne tournait la page que pour un geste
@@ -198,7 +198,7 @@ function mushafStep(d) {
   mushafGoto(mushafCurrentPage() + (mushaf.spread ? 2 : 1) * d);
 }
 
-// Glissement du doigt (n'importe quelle vitesse, dès 35 px à l'horizontale) et deux flèches en bas :
+// Glissement du doigt (n'importe quelle vitesse, dès 25 px à l’horizontale, dès le mouvement) et deux flèches en bas :
 // de gauche à droite ou flèche de gauche = page suivante (livre arabe), l'inverse = page précédente
 // Trait épaissi de la police en couleurs (14/11/2026) : un contour CSS n'agit pas sur une police en
 // couleurs, on grossit donc le dessin avec le filtre #mbold ; rayon ≈ 1,4 % de la taille des lettres,
@@ -213,12 +213,13 @@ function setMushafBold(host) {
 function addMushafNav(host, book) {
   let t0 = null;
   book.addEventListener('touchstart', (e) => { t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
-  book.addEventListener('touchend', (e) => {
-    if (!t0) return;
-    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
-    t0 = null;
-    if (Math.abs(dx) >= 35 && Math.abs(dx) > 1.5 * Math.abs(dy)) mushafStep(dx > 0 ? 1 : -1);
+  // la page tourne dès que le doigt a glissé de 25 px (sans attendre qu'il se lève) ; un seul tour par geste
+  book.addEventListener('touchmove', (e) => {
+    if (!t0 || t0.done) return;
+    const dx = e.touches[0].clientX - t0.x, dy = e.touches[0].clientY - t0.y;
+    if (Math.abs(dx) >= 25 && Math.abs(dx) > 1.5 * Math.abs(dy)) { t0.done = true; mushafStep(dx > 0 ? 1 : -1); }
   }, { passive: true });
+  book.addEventListener('touchend', () => { t0 = null; }, { passive: true });
   if (mushaf.pages.length < 2) return;
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   const nav = document.createElement('div');
