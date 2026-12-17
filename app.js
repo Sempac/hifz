@@ -1496,8 +1496,7 @@ function renderFavs() {
   if (!items.length) { ul.innerHTML = '<li><span class="rinfo">Aucun favori.</span></li>'; return; }
   for (const it of items) {
     const li = document.createElement('li');
-    const when = it.t ? new Date(it.t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', '<br>') : '';
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${it.p} · ${it.s ? `${QURAN[it.s - 1].en} ${it.a}` : ''}</span><span class="fav-when">${when}</span>`
+    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${it.p} · ${it.s ? `${QURAN[it.s - 1].en} ${it.a}` : ''}${favDate(it.t)}</span>`
       + '<button aria-label="Lire / Écouter">📖</button><button aria-label="Hifz">🧠</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
     if (it.kind === 'v') {
