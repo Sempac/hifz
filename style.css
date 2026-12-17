@@ -782,3 +782,9 @@ body {
 .view.spread .c-page2 { order: 1; }
 .view.spread .c-rub { order: 2; }
 .view.spread .c-page { order: 3; }
+
+/* paysage : flèches de page au milieu des bords gauche et droit (bien visibles, sous le pouce) */
+@media (orientation: landscape) {
+  .mnav { top: 50%; bottom: auto; transform: translateY(-50%); height: 0; align-items: center; z-index: 7; }
+  .mnav button { --d: 52px; opacity: .85; }
+}
