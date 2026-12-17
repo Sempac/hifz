@@ -764,3 +764,9 @@ body {
 #view-learn.spread .tj-legend { display: none; }
 .fav-date { display: block; font-size: .78em; opacity: .7; margin-top: 2px; }
 .sync-box { margin-top: 14px; } #sync-diff { font-size: .9rem; margin: 8px 0; } #sync-diff ul { margin: 2px 0 8px; padding-left: 1.2em; }
+
+/* liste des favoris : texte plus foncé et plus grand */
+#fav-list .rinfo { color: var(--text); font-size: 1.1rem; font-weight: 600; }
+#fav-list .fav-date { color: var(--text); opacity: .8; font-size: .8em; font-weight: 500; }
+#fav-list .rw { font-size: 1.7rem; color: #a87400; }
+#fav-list button { color: var(--text); font-size: 1.5rem; }
