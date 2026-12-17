@@ -1487,29 +1487,29 @@ const favDate = (t) => (favDateText(t) ? `<small class="fav-date">${favDateText(
 function renderFavs() {
   const ul = $('#fav-list');
   ul.innerHTML = '';
-  const pages = Object.keys(favs).map(Number).sort((x, y) => x - y);
-  const verses = Object.keys(favVerses).map((k) => k.split(':').map(Number)).sort((x, y) => QURAN[x[0] - 1].p[x[1] - 1] - QURAN[y[0] - 1].p[y[1] - 1] || x[0] - y[0] || x[1] - y[1]);
-  if (!pages.length && !verses.length) { ul.innerHTML = '<li><span class="rinfo">Aucun favori.</span></li>'; return; }
-  for (const [s, a] of verses) {
+  const dt = (t) => (typeof t === 'number' ? t : 0);
+  // versets et pages mélangés : le plus récent en premier (sans date : à la fin, par page)
+  const items = [
+    ...Object.keys(favVerses).map((k) => { const [s, a] = k.split(':').map(Number); return { kind: 'v', s, a, p: QURAN[s - 1].p[a - 1], t: dt(favVerses[k]) }; }),
+    ...Object.keys(favs).map(Number).map((p) => { const f = allAyahs().find((x) => x.p === p); return { kind: 'p', p, s: f ? f.s : 0, a: f ? f.a : 0, t: dt(favs[p]) }; }),
+  ].sort((x, y) => y.t - x.t || x.p - y.p || (x.kind === 'v' ? -1 : 1));
+  if (!items.length) { ul.innerHTML = '<li><span class="rinfo">Aucun favori.</span></li>'; return; }
+  for (const it of items) {
     const li = document.createElement('li');
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${QURAN[s - 1].p[a - 1]} · ${QURAN[s - 1].en} ${a}${favDate(favVerses[`${s}:${a}`])}</span>`
+    const when = it.t ? new Date(it.t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', '<br>') : '';
+    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${it.p} · ${it.s ? `${QURAN[it.s - 1].en} ${it.a}` : ''}</span><span class="fav-when">${when}</span>`
       + '<button aria-label="Lire / Écouter">📖</button><button aria-label="Hifz">🧠</button><button aria-label="Retirer">✕</button>';
     const [bl, br, bx] = li.querySelectorAll('button');
-    const sel = () => ({ title: `${QURAN[s - 1].en} ${a}`, ayahs: [{ s, a }] });
-    bl.addEventListener('click', () => { current = { ...sel(), free: true }; openLearn(); });
-    br.addEventListener('click', () => { current = sel(); openRecite(); });
-    bx.addEventListener('click', () => { delete favVerses[`${s}:${a}`]; store.set('favVerses', favVerses); renderFavs(); });
-    ul.appendChild(li);
-  }
-  for (const p of pages) {
-    const first = allAyahs().find((x) => x.p === p);
-    const li = document.createElement('li');
-    li.innerHTML = `<span class="rw">★</span><span class="rinfo">Page ${p}${first ? ` · ${QURAN[first.s - 1].en} ${first.a}` : ''}${favDate(favs[p])}</span>`
-      + '<button aria-label="Apprendre">📖</button><button aria-label="Réciter">🎤</button><button aria-label="Retirer">✕</button>';
-    const [bl, br, bx] = li.querySelectorAll('button');
-    bl.addEventListener('click', () => { current = { ...pageSelection(p), free: true }; openLearn(); });
-    br.addEventListener('click', () => { current = pageSelection(p); openRecite(); });
-    bx.addEventListener('click', () => { delete favs[p]; store.set('favs', favs); renderFavs(); });
+    if (it.kind === 'v') {
+      const sel = () => ({ title: `${QURAN[it.s - 1].en} ${it.a}`, ayahs: [{ s: it.s, a: it.a }] });
+      bl.addEventListener('click', () => { current = { ...sel(), free: true }; openLearn(); });
+      br.addEventListener('click', () => { current = sel(); openRecite(); });
+      bx.addEventListener('click', () => { delete favVerses[`${it.s}:${it.a}`]; store.set('favVerses', favVerses); renderFavs(); });
+    } else {
+      bl.addEventListener('click', () => { current = { ...pageSelection(it.p), free: true }; openLearn(); });
+      br.addEventListener('click', () => { current = pageSelection(it.p); openRecite(); });
+      bx.addEventListener('click', () => { delete favs[it.p]; store.set('favs', favs); renderFavs(); });
+    }
     ul.appendChild(li);
   }
 }

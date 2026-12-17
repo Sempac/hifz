@@ -770,3 +770,4 @@ body {
 #fav-list .fav-date { color: var(--text); opacity: .8; font-size: .8em; font-weight: 500; }
 #fav-list .rw { font-size: 1.7rem; color: #a87400; }
 #fav-list button { color: var(--text); font-size: 1.5rem; }
+#fav-list .fav-when { min-width: 3.6em; text-align: center; font-size: .85rem; line-height: 1.25; color: var(--text); opacity: .8; }
