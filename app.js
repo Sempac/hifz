@@ -1428,10 +1428,18 @@ async function updateFrame(name, page, q) {
   view.querySelector('.c-surah').textContent = `سورة ${QURAN[s - 1].name}`;
   view.querySelector('.c-juz').textContent = `الجزء ${JUZ[Math.ceil(QURAN[s - 1].q[a - 1] / 8) - 1]}`;
   // étoile des favoris dans le cartouche du numéro de page (le coin sert à changer de mode)
+  // double page (tablette en paysage) : un cartouche par page — impaire à droite (.c-page), paire à gauche (.c-page2)
+  const dbl = view.classList.contains('spread');
+  const odd = dbl && page % 2 === 0 ? page - 1 : page;
+  const setPg = (el, n) => {
+    const fav = !!favs[n] || allAyahs().some((x) => x.p === n && favVerses[ayahKey(x)]);
+    el.dataset.page = n;
+    el.textContent = n ? `${fav ? '★' : '☆'} ${arNum(n)}` : '';
+    el.classList.toggle('fav-on', fav);
+  };
   const pg = view.querySelector('.c-page');
-  const on = !!favs[page] || allAyahs().some((x) => x.p === page && favVerses[ayahKey(x)]);
-  pg.textContent = `${on ? '★' : '☆'} ${arNum(page)}`;
-  pg.classList.toggle('fav-on', on);
+  setPg(pg, odd);
+  setPg(view.querySelector('.c-page2'), dbl && odd + 1 <= 604 ? odd + 1 : 0);
   view.querySelector('.c-rub').textContent = quarterLabel(q);
   view.querySelectorAll('.cart').forEach(fitCart);
   const flash = (el) => { el.classList.remove('changed'); void el.offsetWidth; el.classList.add('changed'); };
@@ -1445,9 +1453,10 @@ async function updateFrame(name, page, q) {
 const favs = store.get('favs', {}); // { page: date d'ajout }
 const favVerses = store.get('favVerses', {}); // { "s:a": date d'ajout }
 let favView = 'learn';
-document.querySelectorAll('.c-page').forEach((b) => b.addEventListener('click', () => {
+document.querySelectorAll('.c-page, .c-page2').forEach((b) => b.addEventListener('click', () => {
   favView = b.closest('#view-learn') ? 'learn' : 'recite';
-  if (framePage[favView]) openFavSheet(framePage[favView]);
+  const n = +b.dataset.page || framePage[favView];
+  if (n) openFavSheet(n);
 }));
 
 function openFavSheet(p) {
