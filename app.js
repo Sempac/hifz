@@ -445,6 +445,9 @@ new MutationObserver(() => { if ($('#reciter-sheet').hidden && $('#reciter').val
 const multiSurah = () => current.ayahs.some((x) => x.s !== current.ayahs[0].s);
 
 function openLearn(startPage, replace = false) {
+  // Lire / Écouter : la sélection (sourate, page, verset, hizb) ne fait que choisir où le livre s'ouvre ;
+  // on peut ensuite feuilleter vers l'avant ou l'arrière, jusqu'aux deux bouts du Coran
+  current.free = true;
   $('#learn-title').textContent = rangeTitle();
   $('#learn-msg').hidden = true;
   const box = $('#learn-text');
