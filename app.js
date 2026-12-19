@@ -1174,6 +1174,7 @@ new MutationObserver(() => $('#heard').classList.toggle('latin', /[A-Za-z]/.test
 addEventListener('resize', placeSoon);
 
 function openRecite(replace = false) {
+  current.free = true; // livre feuilletable de la page 1 à 604 ; seule la sélection se récite (le reste est estompé)
   $('#recite-title').textContent = rangeTitle();
   const box = $('#recite-text');
   box.innerHTML = '';
@@ -1236,16 +1237,22 @@ async function applyReciteView(startPage) {
   rec.book = false;
   rec.spans = rec.textSpans;
   views.recite.style.removeProperty('--talk-h');
-  if (!paged) { closeMushaf(); $('#lens').hidden = true; render(); return; } // le cadre suit le mot attendu (render)
+  if (!paged) { closeMushaf(); $('#lens').hidden = true; $('#recite-here').hidden = true; render(); return; } // le cadre suit le mot attendu (render)
   const keys = new Set(current.ayahs.map(ayahKey));
-  const [first, last] = await selectionPages();
+  const w0 = rec.words[Math.min(rec.shown.pos, rec.words.length - 1)];
+  const [first, last] = await selectionPages(startPage || QURAN[w0.s - 1].p[w0.ayah - 1]);
+  const selPages = new Set(current.ayahs.map((x) => x.p ?? QURAN[x.s - 1].p[x.a - 1]));
   await document.fonts.ready;
   await nextFrame();
-  const w0 = rec.words[Math.min(rec.shown.pos, rec.words.length - 1)];
+  const hereBtn = $('#recite-here');
+  const updateHere = () => { hereBtn.hidden = [mushafCurrentPage(), mushaf.spread ? mushafCurrentPage() + 1 : 0].some((q) => selPages.has(q)); };
   mushaf.onFlip = (n) => {
     const w = rec.words[Math.min(rec.shown.pos, rec.words.length - 1)];
     updateFrame('recite', n, w && QURAN[w.s - 1].p[w.ayah - 1] === n ? QURAN[w.s - 1].q[w.ayah - 1] : 0);
     setTimeout(() => updateLens(rec.lensTarget), 60);
+    updateHere();
+    // près du bord de la fenêtre : on recentre le livre sur la page courante
+    if ((n - first <= 1 && first > 1) || (last - n <= 1 && last < 604)) setTimeout(() => { if (rec.book && !views.recite.hidden) applyReciteView(n); }, 800);
   };
   mushaf.tajweed = false; // Hifz : mots cachés et couleurs juste/faux → police d'une seule couleur
   await openMushaf($('#recite-book'), first, last, (s, a) => keys.has(`${s}:${a}`), startPage || QURAN[w0.s - 1].p[w0.ayah - 1], fitReciteBook, { wide: true, tabletOnly: true });
@@ -1259,7 +1266,15 @@ async function applyReciteView(startPage) {
   rec.book = true;
   render();
   updateFrame('recite', mushafCurrentPage());
+  updateHere();
 }
+
+// Page hors sélection (feuilletée librement) : un bouton pour la réciter à la place de la sélection
+$('#recite-here').addEventListener('click', () => {
+  const n = mushafCurrentPage(), ps = mushaf.spread ? [n, n + 1] : [n];
+  current = { title: `Page ${n}`, ayahs: allAyahs().filter((x) => ps.includes(x.p)), free: true };
+  openRecite(true);
+});
 
 // Mode livre, écran coupé en deux : la page prend toute la largeur (lignes à leur taille maximale)
 // et le cadre du bas garde la hauteur qui reste, au moins 150 px (05/11/2026).

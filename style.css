@@ -788,3 +788,7 @@ body {
   .mnav { top: 50%; bottom: auto; transform: translateY(-50%); height: 0; align-items: center; z-index: 7; }
   .mnav button { --d: 52px; opacity: .4; }
 }
+
+/* Hifz : page feuilletée hors sélection → bouton pour la réciter */
+#recite-here { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 8; width: auto; padding: 8px 16px; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+#recite-here[hidden] { display: none; }
