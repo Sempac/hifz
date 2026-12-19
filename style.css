@@ -797,3 +797,16 @@ body {
 #play-sheet .ps-ends { display: flex; align-items: center; gap: 8px; }
 #play-sheet .ps-ends select { flex: 1; font: inherit; font-size: 1.05rem; padding: 10px; border: 1px solid #aaa; border-radius: 10px; background: var(--surface); color: inherit; }
 #play-sheet .ps-ends .btn { width: auto; padding-inline: 18px; }
+
+/* traduction / explication d'un verset */
+.tr-body { max-height: 88dvh; overflow-y: auto; }
+.tr-ar { font-family: "Amiri Quran", serif; font-size: 1.6rem; line-height: 2; margin: 0 0 10px; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tr-chip { width: auto; margin: 0; padding: 6px 12px; }
+.tr-chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.tr-out section { margin-bottom: 12px; }
+.tr-out h3 { margin: 0 0 4px; font-size: .85rem; color: var(--muted); }
+.tr-out p { margin: 0; font-size: 1.05rem; line-height: 1.5; white-space: pre-line; }
+.tr-out p[lang="ar"] { font-size: 1.25rem; line-height: 1.9; }
+.tr-nav { display: flex; gap: 8px; margin: 12px 0 8px; }
+.tr-nav .btn { flex: 1; margin: 0; }

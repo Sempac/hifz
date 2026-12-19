@@ -629,6 +629,98 @@ function openPlaySheet(s, a) {
   $('#play-sheet').hidden = false;
 }
 
+
+// ---------- Traduction et explication d'un verset (v120) ----------
+// Sources : api.alquran.cloud (Hamidullah fr, Saheeh International en, Tafsir al-Muyassar ar : une requête par
+// sourate, gardée dans le téléphone) et api.quran.com (Ibn Kathir abrégé en anglais : un verset à la fois).
+const TR_SOURCES = [
+  { id: 'fr', label: 'Français', ed: 'fr.hamidullah', dir: 'ltr', lang: 'fr' },
+  { id: 'en', label: 'English', ed: 'en.sahih', dir: 'ltr', lang: 'en' },
+  { id: 'mu', label: 'تفسير ميسر', ed: 'ar.muyassar', dir: 'rtl', lang: 'ar' },
+  { id: 'ik', label: 'Tafsir (EN)', tafsir: 169, dir: 'ltr', lang: 'en' },
+];
+const trMem = new Map();
+async function trSurah(ed, s) {
+  const k = `tr:${ed}:${s}`;
+  if (trMem.has(k)) return trMem.get(k);
+  let arr = null;
+  try { arr = JSON.parse(localStorage.getItem(k)); } catch { /* absent */ }
+  if (!arr) {
+    const r = await fetch(`https://api.alquran.cloud/v1/surah/${s}/${ed}`);
+    if (!r.ok) throw new Error(r.status);
+    arr = (await r.json()).data.ayahs.map((x) => x.text);
+    try { localStorage.setItem(k, JSON.stringify(arr)); } catch { /* stockage plein : tant pis */ }
+  }
+  trMem.set(k, arr);
+  return arr;
+}
+async function trTafsirEn(id, s, a) {
+  const k = `tf:${id}:${s}:${a}`;
+  if (trMem.has(k)) return trMem.get(k);
+  const r = await fetch(`https://api.quran.com/api/v4/tafsirs/${id}/by_ayah/${s}:${a}`);
+  if (!r.ok) throw new Error(r.status);
+  const html = (await r.json()).tafsir.text;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const txt = doc.body.textContent.replace(/\s+\n/g, '\n').trim();
+  trMem.set(k, txt);
+  return txt;
+}
+const trOn = new Set(store.get('trOn', ['fr']));
+let trCur = { s: 1, a: 1 };
+let trSeq = 0;
+function renderTrChips() {
+  const box = $('#tr-chips');
+  box.innerHTML = '';
+  for (const src of TR_SOURCES) {
+    const b = document.createElement('button');
+    b.className = 'btn tr-chip' + (trOn.has(src.id) ? ' on' : '');
+    b.textContent = (trOn.has(src.id) ? '✓ ' : '') + src.label;
+    b.addEventListener('click', () => { if (trOn.has(src.id)) trOn.delete(src.id); else trOn.add(src.id); store.set('trOn', [...trOn]); renderTrChips(); renderTr(); });
+    box.appendChild(b);
+  }
+}
+async function renderTr() {
+  const { s, a } = trCur, seq = ++trSeq;
+  $('#tr-title').textContent = `${QURAN[s - 1].name} : ${a}`;
+  $('#tr-ar').textContent = ayahText({ s, a });
+  $('#tr-prev').disabled = s === 1 && a === 1;
+  $('#tr-next').disabled = s === 114 && a === QURAN[113].a.length;
+  const out = $('#tr-out');
+  out.innerHTML = '';
+  const on = TR_SOURCES.filter((x) => trOn.has(x.id));
+  if (!on.length) { out.textContent = 'Choisis au moins une langue ci-dessus.'; return; }
+  for (const src of on) {
+    const sec = document.createElement('section');
+    const h = document.createElement('h3');
+    h.textContent = src.label;
+    const p = document.createElement('p');
+    p.dir = src.dir; p.lang = src.lang;
+    p.textContent = '…';
+    sec.append(h, p);
+    out.appendChild(sec);
+    (src.tafsir ? trTafsirEn(src.tafsir, s, a) : trSurah(src.ed, s).then((arr) => arr[a - 1]))
+      .then((t) => { if (seq === trSeq) p.textContent = t || '—'; })
+      .catch(() => { if (seq === trSeq) p.textContent = 'Indisponible (connexion ?)'; });
+  }
+}
+function openTr(s, a) {
+  trCur = { s, a };
+  renderTrChips();
+  renderTr();
+  $('#tr-sheet').hidden = false;
+}
+function trStep(d) {
+  let { s, a } = trCur;
+  a += d;
+  if (a < 1) { if (s === 1) return; s--; a = QURAN[s - 1].a.length; }
+  else if (a > QURAN[s - 1].a.length) { if (s === 114) return; s++; a = 1; }
+  trCur = { s, a };
+  renderTr();
+}
+$('#tr-prev').addEventListener('click', () => trStep(-1));
+$('#tr-next').addEventListener('click', () => trStep(1));
+$('#ps-tr').addEventListener('click', () => { $('#play-sheet').hidden = true; openTr(lp.from.s, lp.from.a); });
+
 $('#ps-one').addEventListener('click', () => playFromTo(lp.from, lp.from));
 $('#ps-go').addEventListener('click', () => {
   const s = Math.min(114, Math.max(1, parseInt($('#ps-s').value, 10) || lp.from.s));

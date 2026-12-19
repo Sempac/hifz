@@ -128,6 +128,7 @@
     <div class="sheet-body">
       <h2 id="ps-title"></h2>
       <button id="ps-one" class="btn primary">▶ Lire ce verset</button>
+      <button id="ps-tr" class="btn">🌐 Traduction et explication</button>
       <p class="sel-help">Ou lire d'ici jusqu'à…</p>
       <div id="ps-ends" class="ps-ends"></div>
       <div class="ps-verse">
@@ -142,6 +143,21 @@
       <button class="btn ghost sheet-close">Annuler</button>
     </div>
   </div>
+  <!-- Panneau : traduction (français, anglais) et explication (tafsir) du verset -->
+  <div id="tr-sheet" class="sheet" hidden>
+    <div class="sheet-body tr-body">
+      <h2 id="tr-title"></h2>
+      <p id="tr-ar" class="tr-ar" dir="rtl" lang="ar"></p>
+      <div class="tr-chips" id="tr-chips"></div>
+      <div id="tr-out" class="tr-out"></div>
+      <div class="tr-nav">
+        <button id="tr-prev" class="btn">◀ Verset précédent</button>
+        <button id="tr-next" class="btn">Verset suivant ▶</button>
+      </div>
+      <button class="btn ghost sheet-close">Fermer</button>
+    </div>
+  </div>
+
   <div id="end-banner" class="end-banner" hidden><span id="end-msg"></span><button id="end-cancel" class="btn">Annuler</button></div>
 
   <!-- Panneau : choisir un autre récitateur (liste complète, recherche par nom) -->
@@ -355,7 +371,7 @@
           <pre id="mic-log"></pre>
         </details>
         <p class="sel-help recite-only" id="recite-title"></p>
-        <p class="sel-help" id="app-version">Version 119</p>
+        <p class="sel-help" id="app-version">Version 120</p>
         <button id="settings-close" class="btn primary sheet-close">Fermer</button>
       </div>
     </div>
