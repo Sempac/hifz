@@ -792,3 +792,8 @@ body {
 /* Hifz : page feuilletée hors sélection → bouton pour la réciter */
 #recite-here { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 8; width: auto; padding: 8px 16px; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 #recite-here[hidden] { display: none; }
+
+/* appui long : « jusqu'à… » = une liste déroulante + ▶ sur une ligne */
+#play-sheet .ps-ends { display: flex; align-items: center; gap: 8px; }
+#play-sheet .ps-ends select { flex: 1; font: inherit; font-size: 1.05rem; padding: 10px; border: 1px solid #aaa; border-radius: 10px; background: var(--surface); color: inherit; }
+#play-sheet .ps-ends .btn { width: auto; padding-inline: 18px; }

@@ -614,14 +614,18 @@ function openPlaySheet(s, a) {
   $('#ps-s').value = s;
   $('#ps-a').value = a;
   $('#ps-err').hidden = true;
-  $('#ps-ends').innerHTML = '';
-  for (const [label, key] of GROUPS) {
-    const b = document.createElement('button');
-    b.className = 'btn';
-    b.textContent = label;
-    b.addEventListener('click', () => playFromTo(lp.from, groupEnd(lp.from, key)));
-    $('#ps-ends').appendChild(b);
-  }
+  // une seule liste déroulante (page, ¼, ½, hizb, sourate) + ▶ : moins de place que cinq boutons
+  const ends = $('#ps-ends');
+  ends.innerHTML = '';
+  const sel = document.createElement('select');
+  sel.setAttribute('aria-label', 'Lire jusqu\'à');
+  GROUPS.forEach(([label], i) => sel.add(new Option(label[0].toUpperCase() + label.slice(1), i)));
+  sel.value = store.get('psEnd', '0');
+  const go = document.createElement('button');
+  go.className = 'btn primary';
+  go.textContent = '▶';
+  go.addEventListener('click', () => { store.set('psEnd', sel.value); playFromTo(lp.from, groupEnd(lp.from, GROUPS[+sel.value][1])); });
+  ends.append(sel, go);
   $('#play-sheet').hidden = false;
 }
 
