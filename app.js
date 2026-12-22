@@ -498,7 +498,7 @@ async function selectionPages(center) {
   // favori ouvert en mode Lire : fenêtre de ±12 pages autour de la page courante (on peut feuilleter le reste)
   if (current.free) {
     const c = center || QURAN[current.ayahs[0].s - 1].p[current.ayahs[0].a - 1];
-    return [Math.max(1, c - 12), Math.min(604, c + 12)];
+    return [Math.max(1, c - 6), Math.min(604, c + 6)]; // petite fenêtre = ouverture rapide ; les pages voisines se préchargent ensuite (mushafPrefetch)
   }
   const f = current.ayahs[0], l = current.ayahs[current.ayahs.length - 1];
   const first = QURAN[f.s - 1].p[f.a - 1];
@@ -3436,13 +3436,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // rouvrir l'application la reprend telle quelle (l'utilisateur restait en v75 alors que v77 était en
 // ligne). À l'ouverture et à chaque retour dans l'application, on compare le numéro de version en
 // ligne ; s'il a changé, la page est rechargée (sauf pendant une récitation ou une écoute).
-const appVersion = () => ($('#app-version').textContent.match(/\d+/) || [''])[0];
+const appVersion = () => ($('#app-version').textContent.match(/[\d.]+/) || [''])[0];
 $('#learn-version').textContent = $('#app-version').textContent;
 async function checkUpdate() {
   if (location.protocol === 'file:' || rec.listening || rec.booting || playlist.length) return;
   try {
     const html = await (await fetch(`index.html?v=${Date.now()}`, { cache: 'no-store' })).text();
-    const online = (html.match(/id="app-version">Version (\d+)/) || [])[1];
+    const online = (html.match(/id="app-version">Version ([\d.]+)/) || [])[1];
     // (une seule tentative par version : pas de boucle si le site sert encore l'ancienne page)
     if (online && online !== appVersion() && sessionStorage.getItem('reloadedFor') !== online) {
       sessionStorage.setItem('reloadedFor', online);

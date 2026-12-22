@@ -58,6 +58,21 @@ const mushafFont = (n) => {
   return mushaf.fonts.get(family);
 };
 
+// Précharge (données + police) les pages voisines d'une page, sans gêner l'affichage : le livre
+// s'ouvre sur une petite fenêtre, et tourner jusqu'aux pages d'à côté est ensuite immédiat
+let mushafPrefetchGen = 0;
+async function mushafPrefetch(center, radius = 14) {
+  const gen = ++mushafPrefetchGen;
+  const order = [];
+  for (let d = 1; d <= radius; d++) order.push(center + d, center - d);
+  for (const n of order) {
+    if (gen !== mushafPrefetchGen) return; // un autre livre s'est ouvert
+    if (n < 1 || n > 604) continue;
+    await new Promise((r) => setTimeout(r, 150));
+    try { await Promise.all([mushafPageData(n), mushafFont(n)]); } catch { /* hors ligne : tant pis */ }
+  }
+}
+
 // Cartouche de marge au début d'un verset : début de hizb (avec le juz quand il commence),
 // ¼, ½ ou ¾ de hizb ; null sinon. Renvoie les lignes du cartouche.
 function hizbMark(s, a) {
@@ -211,6 +226,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight, opts =
   mushaf.flip.on('flip', (e) => { updateMushafNav(); if (mushaf.onFlip) mushaf.onFlip(pageAtIndex(e.data)); });
   addMushafNav(host, book);
   setMushafBold(host);
+  mushafPrefetch(mushaf.pages.includes(startPage) ? startPage : first);
 }
 
 // Page suivante (+1) ou précédente (−1) dans l'ordre de lecture

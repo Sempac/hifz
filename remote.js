@@ -352,7 +352,7 @@ class ServerRecognizer {
 // Rappel sur erreur : envoyé sur la connexion de la récitation (avant le « reset »), le serveur
 // l'écrit dans son journal avec le son reçu et la durée de ses analyses (diagnostic)
 function sendFault(info) {
-  const v = ($('#app-version')?.textContent || '').replace(/\D/g, ''); // version réellement chargée
+  const v = ($('#app-version')?.textContent || '').replace(/[^\d.]/g, ''); // version réellement chargée
   if (conn.ws && conn.ws.readyState === 1) conn.ws.send(JSON.stringify({ type: 'fault', v, ...info }));
 }
 
