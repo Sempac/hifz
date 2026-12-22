@@ -10,6 +10,9 @@ const MUSHAF_FONT = (n) => `https://static.qurancdn.com/fonts/quran/hafs/v2/woff
 // couleurs dans la police, format COLR lu par Chrome et Safari). Seulement en Lire / Écouter : en
 // Hifz, les mots cachés et les couleurs juste/faux demandent une police d'une seule couleur.
 const MUSHAF_FONT_TAJWEED = (n) => `https://verses.quran.com/fonts/quran/hafs/v4/colrv1/woff2/p${n}.woff2`;
+// Safari (iPad, iPhone) ne lit pas les polices COLR v1 : sans ce test les mots s'affichaient en
+// signes de remplacement (22/12/2026). Alors : police simple, sans les couleurs du tajwid.
+const TAJWEED_OK = (() => { try { return CSS.supports('font-tech(color-COLRv1)'); } catch { return false; } })();
 const BASMALA = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 
 const mushaf = {
@@ -32,7 +35,12 @@ const mushafFont = (n) => {
   const family = mushafFamily(n);
   if (!mushaf.fonts.has(family)) {
     const f = new FontFace(family, `url(${mushaf.tajweed ? MUSHAF_FONT_TAJWEED(n) : MUSHAF_FONT(n)})`);
-    mushaf.fonts.set(family, f.load().then((ff) => { document.fonts.add(ff); }).catch(() => {}));
+    mushaf.fonts.set(family, f.load().then((ff) => { document.fonts.add(ff); }).catch(() => {
+      // police en couleurs illisible : on met la police simple sous le même nom
+      if (!mushaf.tajweed) return;
+      const g = new FontFace(family, `url(${MUSHAF_FONT(n)})`);
+      return g.load().then((ff) => { document.fonts.add(ff); }).catch(() => { mushaf.fonts.delete(family); });
+    }));
   }
   return mushaf.fonts.get(family);
 };
