@@ -421,7 +421,7 @@ body {
    grossit les lettres sans changer leur largeur, donc mêmes lignes et même nombre de lignes par page */
 .mbody:not(.tj) .mline.words .mw, .mline.basm { -webkit-text-stroke: .018em currentColor; paint-order: stroke fill; }
 /* police en couleurs du tajwid : le contour n'agit pas, le dessin est grossi par un filtre (index.html, #mbold) */
-.mbody.tj .mw:not(.end) { filter: url(#mbold); } /* (pas les fins de verset : le numéro serait effacé) */
+.mbody.tj .mw:not(.end) { text-shadow: .19px 0 0 currentColor, -.19px 0 0 currentColor; } /* (pas les fins de verset : le numéro serait effacé) */
 .mbody.measuring .mline.words { width: max-content; justify-content: flex-start; }
 
 /* messages et bilans par-dessus la page */
