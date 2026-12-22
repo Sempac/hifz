@@ -555,7 +555,12 @@ function markBookAyah(key, cls) {
 
 // Safari (iPad, iPhone) ne lit pas les polices COLR v1 : sans ce test les mots s'affichaient en
 // signes de remplacement (22/12/2026). Alors : police simple, sans les couleurs du tajwid.
-const COLR_OK = (() => { try { return CSS.supports('font-tech(color-COLRv1)'); } catch { return false; } })();
+const COLR_OK = (() => {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return false; // tout navigateur iOS = WebKit
+  try { if (CSS.supports('font-tech(color-COLRv1)')) return true; } catch { /* ancien navigateur */ }
+  return /Chrome\/|Chromium\/|Edg\//.test(ua); // Chrome / Edge Android : COLR v1 lu depuis la version 98
+})();
 $('#opt-tajweed').checked = store.get('tajweed', true);
 if (!COLR_OK) { $('#opt-tajweed').checked = false; $('#opt-tajweed').disabled = true; $('#opt-tajweed').parentElement.append(' (indisponible sur cet appareil)'); }
 $('#opt-tajweed').addEventListener('change', () => {
