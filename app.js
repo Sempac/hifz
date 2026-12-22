@@ -528,7 +528,7 @@ async function applyLearnView(startPage) {
     // près du bord de la fenêtre : on recentre le livre sur la page courante
     if (current.free && ((n - first <= 1 && first > 1) || (last - n <= 1 && last < 604))) setTimeout(() => applyLearnView(n), 800);
   };
-  mushaf.tajweed = store.get('tajweed', true) && TAJWEED_OK; // couleurs du tajwid (⚙ du mode Lire)
+  mushaf.tajweed = store.get('tajweed', true) && COLR_OK; // couleurs du tajwid (⚙ du mode Lire)
   $('#tajweed-legend').hidden = !mushaf.tajweed;
   await openMushaf(host, first, last, inSel, startPage || (current.free ? QURAN[current.ayahs[0].s - 1].p[current.ayahs[0].a - 1] : first), null, { wide: true });
   updateFrame('learn', mushafCurrentPage());
@@ -555,9 +555,9 @@ function markBookAyah(key, cls) {
 
 // Safari (iPad, iPhone) ne lit pas les polices COLR v1 : sans ce test les mots s'affichaient en
 // signes de remplacement (22/12/2026). Alors : police simple, sans les couleurs du tajwid.
-const TAJWEED_OK = (() => { try { return CSS.supports('font-tech(color-COLRv1)'); } catch { return false; } })();
+const COLR_OK = (() => { try { return CSS.supports('font-tech(color-COLRv1)'); } catch { return false; } })();
 $('#opt-tajweed').checked = store.get('tajweed', true);
-if (!TAJWEED_OK) { $('#opt-tajweed').checked = false; $('#opt-tajweed').disabled = true; $('#opt-tajweed').parentElement.append(' (indisponible sur cet appareil)'); }
+if (!COLR_OK) { $('#opt-tajweed').checked = false; $('#opt-tajweed').disabled = true; $('#opt-tajweed').parentElement.append(' (indisponible sur cet appareil)'); }
 $('#opt-tajweed').addEventListener('change', () => {
   store.set('tajweed', $('#opt-tajweed').checked);
   if (learnView === 'page' && mushaf.flip) applyLearnView(mushafCurrentPage());

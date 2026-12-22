@@ -371,7 +371,7 @@
           <pre id="mic-log"></pre>
         </details>
         <p class="sel-help recite-only" id="recite-title"></p>
-        <p class="sel-help" id="app-version">Version 122</p>
+        <p class="sel-help" id="app-version">Version 123</p>
         <button id="settings-close" class="btn primary sheet-close">Fermer</button>
       </div>
     </div>
@@ -433,6 +433,23 @@
     </div>
   </section>
 
+  <!-- erreur de programme : bandeau rouge (toucher pour fermer) pour pouvoir la signaler -->
+  <script>
+    (() => {
+      const show = (msg) => {
+        let b = document.getElementById('err-banner');
+        if (!b) {
+          b = document.createElement('div'); b.id = 'err-banner';
+          b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;color:#fff;font:12px/1.3 sans-serif;padding:6px 10px;white-space:pre-wrap;max-height:30vh;overflow:auto';
+          b.onclick = () => b.remove();
+          document.body.appendChild(b);
+        }
+        b.textContent += msg + '\n';
+      };
+      addEventListener('error', (e) => show(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+      addEventListener('unhandledrejection', (e) => show(`${e.reason && (e.reason.message || e.reason)}`));
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
   <script src="app.js"></script>
   <script src="mushaf.js"></script>
