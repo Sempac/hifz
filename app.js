@@ -555,6 +555,41 @@ function markBookAyah(key, cls) {
 
 // Safari (iPad, iPhone) ne lit pas les polices COLR v1 : sans ce test les mots s'affichaient en
 // signes de remplacement (22/12/2026). Alors : police simple, sans les couleurs du tajwid.
+// ---------- Lire hors ligne : télécharger les 604 pages (données + polices) d'un coup (v2.1) ----------
+// Les fichiers passent par le service worker, qui les range dans le cache durable « hifz-persist ».
+const offline = { running: false, cancel: false };
+function offlineMsg(t) { $('#offline-msg').textContent = t; }
+function offlineInit() {
+  const d = store.get('offlineDone', 0);
+  offlineMsg(d ? `✓ Coran complet téléchargé (${new Date(d).toLocaleDateString('fr-FR')}). Lecture possible sans internet.` : 'Environ 80 Mo, à faire en Wi-Fi. Les pages déjà vues sont déjà gardées.');
+}
+$('#btn-offline').addEventListener('click', async () => {
+  const btn = $('#btn-offline');
+  if (offline.running) { offline.cancel = true; return; }
+  if (!navigator.serviceWorker?.controller) { offlineMsg('Ferme puis rouvre l’application une fois, puis recommence.'); return; }
+  offline.running = true; offline.cancel = false;
+  btn.textContent = '⏹ Arrêter';
+  try { await navigator.storage?.persist?.(); } catch { /* facultatif */ }
+  const files = [];
+  for (let n = 1; n <= 604; n++) files.push(`data/pages/${pad3(n)}.json`, MUSHAF_FONT(n), MUSHAF_FONT_TAJWEED(n));
+  let done = 0, failed = 0, next = 0;
+  const worker = async () => {
+    while (!offline.cancel && next < files.length) {
+      const u = files[next++];
+      try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); await r.arrayBuffer(); } catch { failed++; }
+      done++;
+      if (done % 10 === 0 || done === files.length) offlineMsg(`Téléchargement… ${Math.round((done / files.length) * 100)} % (${Math.floor(done / 3)} / 604 pages)`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  offline.running = false;
+  btn.textContent = '⬇ Télécharger le Coran pour lire hors ligne';
+  if (offline.cancel) offlineMsg(`Arrêté à ${Math.floor(done / 3)} / 604 pages. Appuie de nouveau pour reprendre.`);
+  else if (failed) offlineMsg(`Terminé, mais ${failed} fichier(s) manquent (connexion ?). Appuie de nouveau pour compléter.`);
+  else { store.set('offlineDone', Date.now()); offlineInit(); }
+});
+offlineInit();
+
 const COLR_OK = true; // chaque page vérifie elle-même que la police en couleurs s'affiche (mushafFontDraws), sinon police simple
 $('#opt-tajweed').checked = store.get('tajweed', true);
 if (!COLR_OK) { $('#opt-tajweed').checked = false; $('#opt-tajweed').disabled = true; $('#opt-tajweed').parentElement.append(' (indisponible sur cet appareil)'); }
