@@ -28,12 +28,28 @@ const mushafPageData = (n) => {
   return mushaf.data.get(n);
 };
 
+// La police contient-elle vraiment le dessin des mots de la page ? (Safari accepte parfois le fichier
+// COLR v1 sans pouvoir s'en servir : les mots deviennent alors des signes de remplacement.)
+async function mushafFontDraws(family, n) {
+  try {
+    const ch = (await mushafPageData(n)).w[0][1];
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = `40px ${family}, monospace`;
+    const withFont = c.measureText(ch).width;
+    c.font = '40px monospace';
+    return withFont !== c.measureText(ch).width;
+  } catch { return true; }
+}
+
 const mushafFont = (n) => {
   const family = mushafFamily(n);
   if (!mushaf.fonts.has(family)) {
     const f = new FontFace(family, `url(${mushaf.tajweed ? MUSHAF_FONT_TAJWEED(n) : MUSHAF_FONT(n)})`);
-    mushaf.fonts.set(family, f.load().then((ff) => { document.fonts.add(ff); }).catch(() => {
-      // police en couleurs illisible : on met la police simple sous le même nom
+    mushaf.fonts.set(family, f.load().then(async (ff) => {
+      document.fonts.add(ff);
+      if (mushaf.tajweed && !(await mushafFontDraws(family, n))) { document.fonts.delete(ff); throw new Error('police en couleurs inutilisable'); }
+    }).catch(() => {
+      // police en couleurs illisible (ex. Safari) : on met la police simple sous le même nom
       if (!mushaf.tajweed) return;
       const g = new FontFace(family, `url(${MUSHAF_FONT(n)})`);
       return g.load().then((ff) => { document.fonts.add(ff); }).catch(() => { mushaf.fonts.delete(family); });
