@@ -810,3 +810,8 @@ body {
 .tr-out p[lang="ar"] { font-size: 1.25rem; line-height: 1.9; }
 .tr-nav { display: flex; gap: 8px; margin: 12px 0 8px; }
 .tr-nav .btn { flex: 1; margin: 0; }
+
+/* couleurs du tajwid : même aspect que sans couleurs (22/12/2026). La police en couleurs, ajustée à la même
+   largeur de ligne, dessine des lettres ≈ 4 % moins hautes : on les rehausse ; le filtre #mbold (index.html)
+   donne le même noir que le contour de la police simple. */
+.mbody.tj .mw { transform: scaleY(1.04); }
