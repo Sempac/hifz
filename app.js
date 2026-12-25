@@ -1236,6 +1236,9 @@ const rec = {
   offset: 0,        // mots de la session déjà intégrés à base (après un indice)
   heardCount: 0,    // nombre de mots entendus dans la session
   peeked: new Set(),// mots montrés automatiquement après une hésitation
+  skipped: new Set(),  // mots passés en tournant la page à la main : ni justes ni faux
+  lineShown: new Set(),// 1re ligne de la page où l'on vient de passer, affichée en clair
+  linePage: 0,         // page du mot attendu (pour repérer le passage à une nouvelle page)
   listening: false,
   recognition: null,
   lastProgress: 0,
@@ -1382,6 +1385,7 @@ async function applyReciteView(startPage) {
   const hereBtn = $('#recite-here');
   const updateHere = () => { hereBtn.hidden = [mushafCurrentPage(), mushaf.spread ? mushafCurrentPage() + 1 : 0].some((q) => selPages.has(q)); };
   mushaf.onFlip = (n) => {
+    cursorToPage(n);
     const w = rec.words[Math.min(rec.shown.pos, rec.words.length - 1)];
     updateFrame('recite', n, w && QURAN[w.s - 1].p[w.ayah - 1] === n ? QURAN[w.s - 1].q[w.ayah - 1] : 0);
     setTimeout(() => updateLens(rec.lensTarget), 60);
@@ -1399,6 +1403,7 @@ async function applyReciteView(startPage) {
   rec.glyph.forEach((g, i) => { if (g) { if (!rec.glyphWords.has(g)) rec.glyphWords.set(g, []); rec.glyphWords.get(g).push(i); } });
   rec.spans = rec.glyph; // le rappel surligne les mots récités dans le livre
   rec.book = true;
+  if (rec.revealOnOpen) { rec.revealOnOpen = false; showFirstLine(rec.shown.pos); }
   render();
   updateFrame('recite', mushafCurrentPage());
   updateHere();
@@ -1425,17 +1430,24 @@ const MARK_RANK = { ok: 1, hint: 2, fixed: 3, unsure: 4, bad: 5 };
 // Affichage dans le livre : un mot du livre prend la pire marque de ses mots du texte ;
 // le livre tourne tout seul jusqu'à la page du mot attendu.
 function renderBook(st, waqf = -1) {
+  // passage à une nouvelle page : sa 1re ligne (à partir du mot attendu) s'affiche en clair
+  const here = st.pos < rec.words.length ? pageOfWord(st.pos) : 0;
+  if (here && here !== rec.linePage) {
+    if (rec.linePage) showFirstLine(st.pos);
+    rec.linePage = here;
+  }
   let target = null;
   rec.glyphWords.forEach((idxs, g) => {
     let cls = 'mw';
-    if (idxs.every((i) => i < st.pos)) {
+    if (idxs.every((i) => rec.skipped.has(i))) cls += ' hidden';
+    else if (idxs.every((i) => i < st.pos)) {
       let worst = 'ok';
       for (const i of idxs) { const m = markOf(st, i); if (MARK_RANK[m] > MARK_RANK[worst]) worst = m; }
       cls += ' ' + worst + (idxs.some((i) => rec.flagged.has(i)) ? ' flag' : '');
     } else if (idxs.includes(st.pos)) {
-      cls += rec.peeked.has(st.pos) ? ' peek current' : ' hidden current';
+      cls += rec.peeked.has(st.pos) ? ' peek current' : idxs.some((i) => rec.lineShown.has(i)) ? ' current' : ' hidden current';
       target = g;
-    } else cls += ' hidden';
+    } else if (!idxs.some((i) => rec.lineShown.has(i))) cls += ' hidden';
     if (idxs.includes(waqf)) cls += ' waqf';
     g.className = cls;
   });
@@ -1444,6 +1456,47 @@ function renderBook(st, waqf = -1) {
   const p = target ? Number(target.closest('.mpage').dataset.page) : 0;
   if (p && !mushafShows(p)) { mushafGoto(p); $('#lens').hidden = true; } // la loupe revient une fois la page tournée
   else updateLens(rec.lensTarget);
+}
+
+// ---------- Changement de page ----------
+const pageOfWord = (i) => Number(rec.glyph[i]?.closest('.mpage').dataset.page) || 0;
+
+// Affiche la ligne du mot i (la 1re de la page à réciter)
+function showFirstLine(i) {
+  const line = rec.glyph[i]?.closest('.mline');
+  rec.lineShown.clear();
+  if (line) rec.glyph.forEach((g, j) => { if (g && g.closest('.mline') === line) rec.lineShown.add(j); });
+}
+
+// Page tournée à la main : le curseur va au 1er mot à réciter de cette page
+function cursorToPage(n) {
+  if (!rec.book || views.recite.hidden || rec.pausing || mushafShows(pageOfWord(rec.shown.pos))) return;
+  const i = rec.words.findIndex((_, j) => pageOfWord(j) === n || (mushaf.spread && pageOfWord(j) === n + 1));
+  if (i < 0) { // page hors sélection : on la récite à la place, si rien n'a encore été récité
+    if (rec.shown.pos === 0 && !rec.listening) { rec.revealOnOpen = true; $('#recite-here').click(); }
+    return;
+  }
+  const st = clone(rec.shown);
+  if (i > st.pos) for (let j = st.pos; j < i; j++) rec.skipped.add(j);
+  else for (const j of [...rec.skipped]) if (j >= i) rec.skipped.delete(j);
+  st.marks.length = i;
+  st.pos = i;
+  st.back = -1;
+  st.ignored = 0;
+  st.extra = 0;
+  st.pending = [];
+  for (const o of [st.heard, st.ins, st.vow, st.pron, rec.posAt]) for (const k of Object.keys(o)) if (Number(k) >= i) delete o[k];
+  for (const set of [rec.peeked, rec.overrides, rec.forcedBad, rec.counted]) for (const j of [...set]) if (j >= i) set.delete(j);
+  const r = rec.recognition;
+  rec.recognition = null;
+  if (r) { try { r.abort(); } catch { /* déjà arrêté */ } }
+  rec.shown = rec.committed = st;
+  rec.lastProgress = Date.now();
+  rec.lastReplayAt = -1;
+  newSession();
+  $('#summary').hidden = true;
+  render();
+  if (rec.listening) startRecognizer();
 }
 
 // ---------- Loupe ----------
@@ -1749,6 +1802,9 @@ function resetRecite() {
   rec.shown = rec.committed;
   newSession();
   rec.peeked.clear();
+  rec.skipped.clear();
+  rec.lineShown.clear();
+  rec.linePage = 0;
   rec.overrides.clear();
   rec.forcedBad.clear();
   rec.counted.clear();
@@ -1917,7 +1973,7 @@ function letterReport(marks, count = true) {
   const today = new Date().toISOString().slice(0, 10);
   const out = Object.entries(faults).map(([exp, f]) => {
     // mots récités contenant la lettre, et ceux où elle a été bien dite (mot juste du premier coup)
-    const withL = rec.words.slice(0, marks.length).filter((w) => w.norm.includes(exp)).length; // mots déjà récités
+    const withL = rec.words.slice(0, marks.length).filter((w, i) => marks[i] !== 'skip' && w.norm.includes(exp)).length; // mots déjà récités
     const okL = rec.words.filter((w, i) => w.norm.includes(exp) && marks[i] === 'ok').length;
     const s = (stats[exp] ||= { faults: 0, ok: 0, sessions: [] });
     const got = Object.entries(f.got).sort((x, y) => y[1] - x[1])[0][0];
@@ -2437,7 +2493,7 @@ function updateReview() {
   let out = 0;
   rec.words.forEach((w, i) => {
     const r = review[wordKey(w)];
-    if (!r || rec.flagged.has(i)) return;
+    if (!r || rec.flagged.has(i) || rec.skipped.has(i)) return;
     if (markOf(rec.shown, i) === 'ok' && !rec.overrides.has(i)) {
       r.ok++;
       if (r.ok >= REVIEW_OK) { delete review[wordKey(w)]; out++; }
@@ -2949,7 +3005,7 @@ function showFix(parts) {
   showFix.timer = setTimeout(() => { box.hidden = true; rec.lastProgress = Date.now(); }, 15000);
 }
 
-const markOf = (st, i) => (rec.forcedBad.has(i) ? 'bad' : rec.overrides.has(i) ? 'ok' : st.marks[i] || 'ok');
+const markOf = (st, i) => (rec.skipped.has(i) ? 'skip' : rec.forcedBad.has(i) ? 'bad' : rec.overrides.has(i) ? 'ok' : st.marks[i] || 'ok');
 
 // Nature d'une erreur sur le mot i : oubli (rien entendu à sa place), mot en trop avant lui,
 // autre mot (entendu, sans ressemblance : erreur de mémoire), ou mal prononcé (voyelle fausse,
@@ -2982,7 +3038,8 @@ function finish() {
   const marks = rec.words.slice(0, n).map((_, i) => markOf(rec.shown, i));
   const ok = marks.filter((m) => m === 'ok').length;
   const unsure = marks.filter((m) => m === 'unsure').length;
-  const pct = Math.round((ok / Math.max(1, n - unsure)) * 100);
+  const skippedN = marks.filter((m) => m === 'skip').length;
+  const pct = Math.round((ok / Math.max(1, n - unsure - skippedN)) * 100);
   // progrès des mots « À revoir » : une seule fois par récitation (finish peut être rappelé)
   const first = !partial && rec.reviewOut === null;
   if (first) rec.reviewOut = updateReview();
@@ -2994,7 +3051,7 @@ function finish() {
   rec.words.slice(0, n).forEach((w, i) => {
     const m = marks[i];
     if (rec.overrides.has(i)) { misheard.push({ i }); return; }
-    if (m === 'ok' || rec.forcedBad.has(i)) return; // marqué faux à la main : dans « À revoir »
+    if (m === 'ok' || m === 'skip' || rec.forcedBad.has(i)) return; // marqué faux à la main : dans « À revoir »
     const fixed = m === 'fixed';
     // mot montré (en gris) après un rappel : on garde la vraie raison de l'erreur (mot en trop, oubli…)
     const shown = m === 'hint' && rec.firstErr[i];
@@ -3057,7 +3114,7 @@ function finish() {
       + (kind ? ` · ${KIND_LABEL[kind]}` : '') + (heard ? ` (entendu « ${heard} »)` : '') + (why ? ` · ${why}` : '')
       + (fixed ? ' · retrouvé après le bip' : '') + (shown ? ' · mot montré' : '');
     sendReport([
-      `Bilan « ${current.title} »${partial ? ` (micro arrêté au mot ${n})` : ''} : ${pct} % · ${ok}/${rec.words.length} mots justes du premier coup · niveau ${rec.level}`,
+      `Bilan « ${current.title} »${partial ? ` (micro arrêté au mot ${n})` : ''} : ${pct} % · ${ok}/${rec.words.length - skippedN} mots justes du premier coup · niveau ${rec.level}`,
       ...memory.map((x) => '🧠 ' + txt(x)), ...pron.map((x) => '🗣 ' + txt(x)), ...misheard.map((x) => '🎙 ' + txt(x)),
       ...letters.map((l) => `🔤 ${l.exp} dite comme ${l.got} : ${l.n} mot(s) sur ${l.withL} (${l.words.map((i) => rec.words[i].text).join(' ')})`),
       ...flagged.map((w) => `🚩 ${w.text} (${w.s}:${w.ayah})`), ...pronSummaryText(),

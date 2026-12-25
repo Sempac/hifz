@@ -1,6 +1,6 @@
 // Cache de l'application pour qu'elle s'ouvre sans internet.
 // Changer VERSION quand la liste SHELL change (et le numéro affiché dans ⚙ : #app-version de index.html).
-const VERSION = 'hifz-2.2';
+const VERSION = 'hifz-2.3';
 // Cache durable : polices et données des pages du mushaf. Il n'est PAS vidé à chaque nouvelle version
 // (« Télécharger le Coran » dans ⚙ le remplit pour lire hors ligne).
 const PERSIST = 'hifz-persist';
