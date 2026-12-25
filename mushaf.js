@@ -223,7 +223,7 @@ async function openMushaf(host, first, last, inSel, startPage, fitHeight, opts =
     startPage: idx(startPage && mushaf.pages.includes(startPage) ? startPage : first),
   });
   mushaf.flip.loadFromHTML(reversed);
-  mushaf.flip.on('flip', (e) => { updateMushafNav(); if (mushaf.onFlip) mushaf.onFlip(pageAtIndex(e.data)); });
+  mushaf.flip.on('flip', (e) => { host.scrollTop = 0; updateMushafNav(); if (mushaf.onFlip) mushaf.onFlip(pageAtIndex(e.data)); });
   addMushafNav(host, book);
   setMushafBold(host);
   mushafPrefetch(mushaf.pages.includes(startPage) ? startPage : first);
