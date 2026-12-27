@@ -338,10 +338,10 @@ body {
 .mnav { --bw: clamp(14px, 3.4vw, 34px); position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 4; display: flex; justify-content: space-between; pointer-events: none; }
 .mnav button {
   --d: 64px; /* 2.5 : agrandies (doigts) et translucides pour voir la page dessous */
-  pointer-events: auto; width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 2px solid var(--gold); opacity: .55;
-  background: color-mix(in srgb, var(--page) 45%, transparent); color: var(--cart-ink);
+  pointer-events: auto; width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 3px solid var(--cart-ink);
+  background: color-mix(in srgb, var(--page) 50%, transparent); color: var(--cart-ink);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
-  box-shadow: 0 1px 4px rgb(0 0 0 / .2); touch-action: manipulation;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .35); touch-action: manipulation;
 }
 .mnav button svg { width: 46%; height: 46%; fill: currentColor; }
 .mnav button:active { opacity: 1; transform: scale(.94); }
@@ -441,7 +441,7 @@ body {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: top .2s ease;
 }
 /* loupe active : la page dessous est estompée, la ligne en cours et les messages ressortent */
-#view-recite.lensed .book-host { opacity: .45; transition: opacity .3s; }
+#view-recite.lensed .book-host > .mbook { opacity: .45; transition: opacity .3s; } /* pas les flèches */
 #view-recite .heard:empty { display: none; }
 #view-recite .coach {
   position: absolute; left: 52px; right: 52px; bottom: calc(env(safe-area-inset-bottom) + 72px); z-index: 6;
@@ -786,7 +786,7 @@ body {
 /* paysage : flèches de page au milieu des bords gauche et droit (bien visibles, sous le pouce) */
 @media (orientation: landscape) {
   .mnav { top: 50%; bottom: auto; transform: translateY(-50%); height: 0; align-items: center; z-index: 7; }
-  .mnav button { --d: 68px; opacity: .45; }
+  .mnav button { --d: 68px; }
 }
 
 /* Hifz : page feuilletée hors sélection → bouton pour la réciter */
