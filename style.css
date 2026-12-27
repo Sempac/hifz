@@ -815,3 +815,7 @@ body {
    largeur de ligne, dessine des lettres ≈ 4 % moins hautes : on les rehausse ; le filtre #mbold (index.html)
    donne le même noir que le contour de la police simple. */
 .mbody.tj .mw { transform: scaleY(1.04); }
+
+/* interface en arabe (i18n.js) */
+.ar-ui .sheet-body, .ar-ui #view-home, .ar-ui .talk, .ar-ui #view-drill, .ar-ui #view-labo { text-align: start; }
+.ar-ui #server-url, .ar-ui #gh-token { direction: ltr; }
