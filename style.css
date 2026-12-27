@@ -336,14 +336,12 @@ body {
 /* flèches pour tourner la page (v91), à gauche la page suivante (livre arabe). v96 : descendues dans les
    coins du cadre (elles cachaient le dernier verset), flèche pleine */
 .mnav { --bw: clamp(14px, 3.4vw, 34px); position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 4; display: flex; justify-content: space-between; pointer-events: none; }
-.mnav button {
-  --d: 64px; /* 2.5 : agrandies (doigts) et translucides pour voir la page dessous */
-  pointer-events: auto; width: var(--d); height: var(--d); padding: 0; border-radius: 50%; border: 3px solid var(--cart-ink);
-  background: color-mix(in srgb, var(--page) 50%, transparent); color: var(--cart-ink);
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-  box-shadow: 0 1px 5px rgb(0 0 0 / .35); touch-action: manipulation;
+.mnav button { /* 2.8 : flèche fine et allongée, sans cercle ; la zone de toucher reste large mais invisible */
+  pointer-events: auto; width: 56px; height: 88px; padding: 0 2px; border: 0; background: none; color: var(--cart-ink);
+  display: flex; align-items: center; justify-content: flex-start; cursor: pointer; touch-action: manipulation;
 }
-.mnav button svg { width: 46%; height: 46%; fill: currentColor; }
+.mnav button.mnav-prev { justify-content: flex-end; }
+.mnav button svg { width: 24px; height: 72px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px var(--page)); opacity: .85; }
 .mnav button:active { opacity: 1; transform: scale(.94); }
 .mnav button:disabled { opacity: .2; }
 /* loupe : bandeau agrandi sur la ligne en cours, qui peut déborder du cadre */
@@ -786,7 +784,7 @@ body {
 /* paysage : flèches de page au milieu des bords gauche et droit (bien visibles, sous le pouce) */
 @media (orientation: landscape) {
   .mnav { top: 50%; bottom: auto; transform: translateY(-50%); height: 0; align-items: center; z-index: 7; }
-  .mnav button { --d: 68px; }
+  .mnav button { height: 120px; }
 }
 
 /* Hifz : page feuilletée hors sélection → bouton pour la réciter */

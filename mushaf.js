@@ -261,8 +261,8 @@ function addMushafNav(host, book) {
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   const nav = document.createElement('div');
   nav.className = 'mnav';
-  nav.innerHTML = '<button type="button" class="mnav-next" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3v18L4 12z"/></svg></button>'
-    + '<button type="button" class="mnav-prev" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18l13-9z"/></svg></button>';
+  nav.innerHTML = '<button type="button" class="mnav-next" aria-label="Page suivante"><svg viewBox="0 0 24 72" aria-hidden="true"><path d="M17 4L5 36l12 32"/></svg></button>'
+    + '<button type="button" class="mnav-prev" aria-label="Page précédente"><svg viewBox="0 0 24 72" aria-hidden="true"><path d="M7 4l12 32L7 68"/></svg></button>';
   nav.querySelector('.mnav-next').addEventListener('click', (e) => { e.stopPropagation(); mushafStep(1); });
   nav.querySelector('.mnav-prev').addEventListener('click', (e) => { e.stopPropagation(); mushafStep(-1); });
   host.appendChild(nav);
